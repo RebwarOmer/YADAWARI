@@ -1,0 +1,14 @@
+# Local env file
+.env
+.env.*
+
+# Node modules
+node_modules/
+
+# Code Review Graph files
+.code-review-graph/
+.gemini/
+.idea/
+.vscode/
+dist/
+build/
