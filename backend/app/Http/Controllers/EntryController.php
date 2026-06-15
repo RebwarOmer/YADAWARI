@@ -96,7 +96,7 @@ class EntryController extends Controller
             'user_id' => $userId
         ], 3600);
 
-        \App\Jobs\ExportPdfJob::dispatch($userId, $jobId);
+        \App\Jobs\ExportPdfJob::dispatch($userId, $jobId)->onConnection('sync');
         return response()->json(['job_id' => $jobId]);
     }
 
