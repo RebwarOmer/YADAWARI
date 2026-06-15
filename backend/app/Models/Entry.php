@@ -14,6 +14,7 @@ class Entry extends Model
     protected $casts = [
         'date' => 'date:Y-m-d',
         'is_locked' => 'boolean',
+        'content' => 'encrypted',
     ];
 
     protected $appends = [];
