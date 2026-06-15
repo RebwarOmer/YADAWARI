@@ -76,7 +76,8 @@ class EntryController extends Controller
         Cache::forget("entry_{$userId}_{$date}");
 
         // Bump the version → invalidates ALL cached index() pages for this user
-        Cache::increment("entries_v_{$userId}");
+        $version = Cache::get("entries_v_{$userId}", 0);
+        Cache::put("entries_v_{$userId}", $version + 1, 86400 * 30);
 
         return response()->json($entry);
     }
