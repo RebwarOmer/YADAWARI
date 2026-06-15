@@ -23,17 +23,48 @@ export default function Home({ darkMode, setDarkMode }) {
     try {
       const res = await api.get(`/entries?cursor=${cursorRef.current}&older=${older ? 1 : 0}`)
       const data = res.data
-      if (data.length === 0) { hasMoreRef.current = false; setHasMore(false); return }
+      if (!Array.isArray(data) || data.length === 0) {
+        hasMoreRef.current = false
+        setHasMore(false)
+        return
+      }
+
+      // Normalize date to string (YYYY-MM-DD) to prevent serialization mismatches
+      const normalizedData = data.map(entry => {
+        let dateStr = ''
+        if (typeof entry.date === 'string') {
+          dateStr = entry.date.split('T')[0]
+        } else if (entry.date && typeof entry.date === 'object') {
+          if (entry.date.date) {
+            dateStr = entry.date.date.split(' ')[0]
+          } else if (entry.date.toString) {
+            dateStr = entry.date.toString().split('T')[0]
+          }
+        }
+        return {
+          ...entry,
+          date: dateStr || format(new Date(), 'yyyy-MM-dd')
+        }
+      })
+
       setEntries(prev => {
         const existing = new Map(prev.map(e => [e.date, e]))
-        data.forEach(e => existing.set(e.date, e))
-        return Array.from(existing.values()).sort((a, b) => b.date.localeCompare(a.date))
+        normalizedData.forEach(e => existing.set(e.date, e))
+        return Array.from(existing.values()).sort((a, b) => {
+          const dateA = a.date || ''
+          const dateB = b.date || ''
+          return dateB.localeCompare(dateA)
+        })
       })
-      const oldest = data[data.length - 1].date
-      const d = new Date(oldest + 'T00:00:00')
+
+      const oldest = normalizedData[normalizedData.length - 1].date
+      let d = new Date(oldest + 'T00:00:00')
+      if (isNaN(d.getTime())) {
+        d = new Date()
+      }
       d.setDate(d.getDate() - 1)
       cursorRef.current = format(d, 'yyyy-MM-dd')
-      if (data.length < 5) { hasMoreRef.current = false; setHasMore(false) }
+      if (normalizedData.length < 5) { hasMoreRef.current = false; setHasMore(false) }
     } catch (e) {
       if (e.response?.status === 429) console.log('rate limited')
     } finally {
@@ -48,7 +79,11 @@ export default function Home({ darkMode, setDarkMode }) {
     setEntries(prev => {
       const existing = prev.find(e => e.date === date)
       if (existing) return prev.map(e => e.date === date ? { ...e, content } : e)
-      return [{ date, content }, ...prev].sort((a, b) => b.date.localeCompare(a.date))
+      return [{ date, content }, ...prev].sort((a, b) => {
+        const dateA = a.date || ''
+        const dateB = b.date || ''
+        return dateB.localeCompare(dateA)
+      })
     })
   }
 
@@ -63,7 +98,15 @@ export default function Home({ darkMode, setDarkMode }) {
 
   const renderCard = (date, entry) => {
     const isToday = date === today
-    const d = new Date(date + 'T00:00:00')
+    let d
+    try {
+      d = new Date(date + 'T00:00:00')
+      if (isNaN(d.getTime())) {
+        d = new Date()
+      }
+    } catch (err) {
+      d = new Date()
+    }
     const preview = entry?.content?.trim().split('\n')[0]?.slice(0, 60)
     return (
       <button
@@ -91,7 +134,11 @@ export default function Home({ darkMode, setDarkMode }) {
     )
   }
 
-  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date))
+  const sorted = [...entries].sort((a, b) => {
+    const dateA = a.date || ''
+    const dateB = b.date || ''
+    return dateA.localeCompare(dateB)
+  })
   const todayEntry = entries.find(e => e.date === today)
   const pastEntries = sorted.filter(e => e.date !== today)
 
