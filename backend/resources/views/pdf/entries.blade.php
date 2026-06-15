@@ -89,7 +89,6 @@
         <div style="font-size: 18px; color: #4b5563; letter-spacing: 2px; text-transform: uppercase;">Personal Diary Export</div>
         <div style="width: 60px; height: 3px; background-color: #2563eb; margin: 40px auto;"></div>
         <p class="cover-date">Generated on {{ now()->format('F d, Y') }}</p>
-        <p style="font-size: 12px; color: #9ca3af; margin-top: 100px;">All entries are securely stored and decrypted for this export.</p>
     </div>
 
     <!-- Diary Entries -->

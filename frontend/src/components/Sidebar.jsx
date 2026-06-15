@@ -119,6 +119,9 @@ export default function Sidebar({ open, onClose, darkMode, setDarkMode }) {
           onClick={exportPdf} 
           disabled={exportStatus === 'processing' || exportStatus === 'success'}
           style={{ 
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
             fontSize: '0.875rem', 
             color: exportStatus === 'failed' ? '#ef4444' : textMuted, 
             textAlign: 'left', 
@@ -129,10 +132,50 @@ export default function Sidebar({ open, onClose, darkMode, setDarkMode }) {
             opacity: (exportStatus === 'processing' || exportStatus === 'success') ? 0.6 : 1
           }}
         >
-          {exportStatus === 'processing' && '⏳ Generating PDF...'}
-          {exportStatus === 'success' && '✅ Downloading...'}
-          {exportStatus === 'failed' && '❌ Export failed (Try again)'}
-          {exportStatus === 'idle' && 'Export as PDF →'}
+          {exportStatus === 'processing' && (
+            <>
+              <svg className="animate-spin" style={{ width: '1rem', height: '1rem', stroke: 'currentColor' }} viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="2" x2="12" y2="6"></line>
+                <line x1="12" y1="18" x2="12" y2="22"></line>
+                <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+                <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+                <line x1="2" y1="12" x2="6" y2="12"></line>
+                <line x1="18" y1="12" x2="22" y2="12"></line>
+                <line x1="6.81" y1="17.19" x2="4.93" y2="19.07"></line>
+                <line x1="19.07" y1="4.93" x2="17.19" y2="6.81"></line>
+              </svg>
+              Generating PDF...
+            </>
+          )}
+          {exportStatus === 'success' && (
+            <>
+              <svg style={{ width: '1rem', height: '1rem' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              Downloading...
+            </>
+          )}
+          {exportStatus === 'failed' && (
+            <>
+              <svg style={{ width: '1rem', height: '1rem' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+              Export failed (Try again)
+            </>
+          )}
+          {exportStatus === 'idle' && (
+            <>
+              <svg style={{ width: '1rem', height: '1rem' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export as PDF
+            </>
+          )}
         </button>
 
         <div style={{ flex: 1 }} />
