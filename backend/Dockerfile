@@ -1,27 +1,23 @@
-FROM richarvey/nginx-php-fpm:latest
+FROM serversideup/php:8.4-fpm-nginx
 
-# Set directory root inside container
-ENV LARA_APP_DIR="/var/www/html"
-WORKDIR $LARA_APP_DIR
+# Switch to root to configure permissions and install additional dependencies if needed
+USER root
 
-# Copy application files
-COPY . .
+# Setup document root to point to Laravel's public directory
+ENV MIX_CONTENT_PATH="public"
+ENV NGINX_WEBROOT="/var/www/html/public"
 
-# Setup production php.ini settings
-ENV PHP_UPLOAD_MAX_FILESIZE="50M"
-ENV PHP_POST_MAX_SIZE="50M"
+# Copy application files and set ownership to www-data (the user that runs PHP/Nginx in this image)
+COPY --chown=www-data:www-data . /var/www/html
 
-# Configure Nginx document root for Laravel (requires public folder)
-ENV WEBROOT="/var/www/html/public"
-
-# Run composer installation
+# Run composer installation as www-data to avoid permission issues
+USER www-data
 RUN composer install --no-dev --optimize-autoloader
 
-# Run standard Laravel storage permissions setup
-RUN chmod -R 775 storage bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache
+# Switch back to root to set folder permissions
+USER root
+RUN chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
-# Expose port (Render sets $PORT, richarvey image handles standard ports dynamically)
-EXPOSE 80
-
-# The base image already has a start script that boots Nginx & PHP-FPM
+# Switch back to www-data for running the application
+USER www-data
