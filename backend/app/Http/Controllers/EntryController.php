@@ -38,7 +38,8 @@ class EntryController extends Controller
                 ->where('date', '<=', $cursor)
                 ->orderBy('date', 'desc')
                 ->limit(5)
-                ->get();
+                ->get()
+                ->toArray();
         });
 
         return response()->json($entries);
@@ -53,7 +54,10 @@ class EntryController extends Controller
             $entry = Cache::remember(
                 "entry_{$userId}_{$date}",
                 86400,
-                fn() => Entry::where('user_id', $userId)->where('date', $date)->first()
+                function () use ($userId, $date) {
+                    $model = Entry::where('user_id', $userId)->where('date', $date)->first();
+                    return $model ? $model->toArray() : null;
+                }
             );
         } else {
             $entry = Entry::where('user_id', $userId)->where('date', $date)->first();
