@@ -17,4 +17,5 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/entries/{date}', [EntryController::class, 'save']);
     Route::post('/export', [EntryController::class, 'export']);
     Route::get('/export/{jobId}/status', [EntryController::class, 'exportStatus']);
+    Route::get('/export/{jobId}/download', [EntryController::class, 'download']);
 });

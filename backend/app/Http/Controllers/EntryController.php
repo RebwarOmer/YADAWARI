@@ -89,16 +89,52 @@ class EntryController extends Controller
     public function export(Request $request)
     {
         $jobId = uniqid('export_', true);
-        Cache::put("export_{$jobId}", 'processing', 3600);
-        \App\Jobs\ExportPdfJob::dispatch($request->user()->id, $jobId);
+        $userId = $request->user()->id;
+        
+        Cache::put("export_{$jobId}", [
+            'status' => 'processing',
+            'user_id' => $userId
+        ], 3600);
+
+        \App\Jobs\ExportPdfJob::dispatch($userId, $jobId);
         return response()->json(['job_id' => $jobId]);
     }
 
     public function exportStatus(Request $request, $jobId)
     {
-        $status = Cache::get("export_{$jobId}");
-        if (!$status) return response()->json(['status' => 'not_found'], 404);
-        return response()->json(['status' => $status]);
+        $cached = Cache::get("export_{$jobId}");
+        if (!$cached) {
+            return response()->json(['status' => 'not_found'], 404);
+        }
+
+        // Return only the status string to the frontend
+        return response()->json([
+            'status' => is_array($cached) ? $cached['status'] : $cached
+        ]);
+    }
+
+    public function download(Request $request, $jobId)
+    {
+        $cached = Cache::get("export_{$jobId}");
+        if (!$cached || !is_array($cached)) {
+            return response()->json(['message' => 'Export not found'], 404);
+        }
+
+        // Verify the export belongs to the requesting user
+        if ($cached['user_id'] !== $request->user()->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        if ($cached['status'] !== 'completed') {
+            return response()->json(['message' => 'Export not ready'], 400);
+        }
+
+        $path = storage_path("app/exports/{$jobId}.pdf");
+        if (!file_exists($path)) {
+            return response()->json(['message' => 'File not found'], 404);
+        }
+
+        return response()->download($path, 'yadawari_export.pdf');
     }
 }
 

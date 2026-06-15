@@ -5,6 +5,7 @@ import api from '../api/client'
 export default function Sidebar({ open, onClose, darkMode, setDarkMode }) {
   const { user, setUser, logout } = useAuthStore()
   const [name, setName] = useState(user?.name || '')
+  const [exportStatus, setExportStatus] = useState('idle')
 
   const updateName = async () => {
     const res = await api.patch('/profile', { name })
@@ -20,8 +21,52 @@ export default function Sidebar({ open, onClose, darkMode, setDarkMode }) {
   }
 
   const exportPdf = async () => {
-    const res = await api.post('/export')
-    alert('Export started! Job ID: ' + res.data.job_id)
+    setExportStatus('processing')
+    try {
+      const res = await api.post('/export')
+      const jobId = res.data.job_id
+
+      // Poll status every 2 seconds
+      const intervalId = setInterval(async () => {
+        try {
+          const statusRes = await api.get(`/export/${jobId}/status`)
+          const currentStatus = statusRes.data.status
+
+          if (currentStatus === 'completed') {
+            clearInterval(intervalId)
+            setExportStatus('success')
+            
+            // Perform programmatic download using blob response type to keep credentials
+            const downloadRes = await api.get(`/export/${jobId}/download`, { responseType: 'blob' })
+            const blob = new Blob([downloadRes.data], { type: 'application/pdf' })
+            const url = window.URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `yadawari_diary_${new Date().toISOString().slice(0, 10)}.pdf`
+            document.body.appendChild(a)
+            a.click()
+            document.body.removeChild(a)
+            window.URL.revokeObjectURL(url)
+            
+            // Revert back to idle after a few seconds
+            setTimeout(() => setExportStatus('idle'), 3000)
+          } else if (currentStatus === 'failed') {
+            clearInterval(intervalId)
+            setExportStatus('failed')
+            alert('Export failed. Please try again.')
+          }
+        } catch (pollErr) {
+          clearInterval(intervalId)
+          setExportStatus('failed')
+          console.error('Error polling PDF status:', pollErr)
+          alert('Error during PDF export generation.')
+        }
+      }, 2000)
+    } catch (err) {
+      setExportStatus('failed')
+      console.error('Failed to start PDF export:', err)
+      alert('Failed to initiate PDF export.')
+    }
   }
 
   if (!open) return null
@@ -70,8 +115,24 @@ export default function Sidebar({ open, onClose, darkMode, setDarkMode }) {
           </button>
         </div>
 
-        <button onClick={exportPdf} style={{ fontSize: '0.875rem', color: textMuted, textAlign: 'left', marginBottom: '1rem', background: 'none', border: 'none', cursor: 'pointer' }}>
-          Export as PDF →
+        <button 
+          onClick={exportPdf} 
+          disabled={exportStatus === 'processing' || exportStatus === 'success'}
+          style={{ 
+            fontSize: '0.875rem', 
+            color: exportStatus === 'failed' ? '#ef4444' : textMuted, 
+            textAlign: 'left', 
+            marginBottom: '1rem', 
+            background: 'none', 
+            border: 'none', 
+            cursor: (exportStatus === 'processing' || exportStatus === 'success') ? 'not-allowed' : 'pointer',
+            opacity: (exportStatus === 'processing' || exportStatus === 'success') ? 0.6 : 1
+          }}
+        >
+          {exportStatus === 'processing' && '⏳ Generating PDF...'}
+          {exportStatus === 'success' && '✅ Downloading...'}
+          {exportStatus === 'failed' && '❌ Export failed (Try again)'}
+          {exportStatus === 'idle' && 'Export as PDF →'}
         </button>
 
         <div style={{ flex: 1 }} />

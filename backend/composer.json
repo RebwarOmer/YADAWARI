@@ -12,6 +12,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/socialite": "^5.27",
         "laravel/tinker": "^3.0",
+        "dompdf/dompdf": "^3.0",
         "predis/predis": "^3.5",
         "spatie/laravel-pdf": "^2.12"
     },

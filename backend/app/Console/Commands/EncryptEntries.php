@@ -38,13 +38,13 @@ class EncryptEntries extends Command
             }
 
             try {
-                // Try to decrypt the raw value in the database.
-                // Since Laravel's 'encrypted' cast serializes values, we use Crypt::decrypt()
-                Crypt::decrypt($rawContent);
+                // Try to decrypt using decryptString() to match Laravel's native 'encrypted' cast,
+                // which encrypts/decrypts strings without PHP serialization (serialize = false).
+                Crypt::decryptString($rawContent);
             } catch (DecryptException $e) {
                 // Decryption failed, which means it is stored in plaintext.
-                // We encrypt it and save it directly in the DB to bypass Eloquent casts.
-                $encryptedContent = Crypt::encrypt($rawContent);
+                // We encrypt it using encryptString() so it is compatible with the model cast.
+                $encryptedContent = Crypt::encryptString($rawContent);
                 
                 \Illuminate\Support\Facades\DB::table('entries')
                     ->where('id', $entry->id)
